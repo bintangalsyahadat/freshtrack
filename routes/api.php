@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\DeviceLogController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -18,3 +19,5 @@ Route::post('/logout', LogoutController::class)->middleware('auth:sanctum');
 
 Route::apiResource('products', ProductController::class)->middleware('auth:sanctum');
 Route::apiResource('devices', DeviceController::class)->middleware('auth:sanctum');
+Route::apiResource('device-logs', DeviceLogController::class)->middleware('auth:sanctum');
+Route::get('devices/{deviceId}/logs', [DeviceLogController::class, 'indexByDevice'])->middleware('auth:sanctum');
