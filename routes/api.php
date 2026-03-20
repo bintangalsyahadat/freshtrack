@@ -7,6 +7,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceLogController;
 use App\Http\Controllers\BatchController;
+use App\Http\Controllers\ExperimentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -22,4 +23,5 @@ Route::apiResource('products', ProductController::class)->middleware('auth:sanct
 Route::apiResource('devices', DeviceController::class)->middleware('auth:sanctum');
 Route::apiResource('device-logs', DeviceLogController::class)->middleware('auth:sanctum');
 Route::apiResource('batches', BatchController::class)->middleware('auth:sanctum');
+Route::apiResource('experiments', ExperimentController::class)->middleware('auth:sanctum');
 Route::get('devices/{deviceId}/logs', [DeviceLogController::class, 'indexByDevice'])->middleware('auth:sanctum');
