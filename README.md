@@ -1,59 +1,102 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FreshTrack API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**FreshTrack** is an IoT-integrated backend API built with Laravel 12 and MySQL/SQLite to help track, manage, and predict the freshness and shelf-life of food products or other perishables. 
 
-## About Laravel
+The system collects continuous telemetry data (temperature and humidity) from smart devices, monitors production batches, and integrates with external AI/Machine Learning services to calibrate mathematical weights and bias. This allows real-time predictions of product freshness based on changing environmental conditions.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 🚀 Key Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Robust Authentication**: Powered by Laravel Sanctum for API token management (`Register`, `Login`, `Logout`).
+- **Product Management**: Store and manage products, packaging types (vacuum, plastic), and AI calibration weights (`weight_temp`, `weight_humidity`, `bias`).
+- **Device Management**: Register and manage IoT devices by unique `device_token` with monitoring capabilities (`online`/`offline`).
+- **Device Telemetry Logs**: High-frequency endpoint for IoT sensors to push real-time `temperature` and `humidity` data, associated with specific devices.
+- **Batch Tracking**: Record batches deployed in the field. Predict and record estimated expiry.
+- **Automated AI Calibration**:
+  1. *Mark Unfit*: Allows actors/users to mark a calibration batch as "unfit" (spoiled). The system automatically tracks the exact shelf life (in hours) and aggregates the average temperature and humidity the batch endured utilizing `DeviceLogs`.
+  2. *Calibration Training*: If a product has enough unfit experiment data (min. 5), the system will automatically hit the `FreshTrack AI Service` to retrieve newly trained precision weights (`bias`, `weight_temperature`, `weight_humidity`) optimizing predictive accuracy for future batches of that product.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## 🛠 Tech Stack
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Framework**: Laravel 12 (PHP)
+- **Database**: SQLite (Local Dev) / MySQL
+- **Authentication**: Laravel Sanctum
+- **HTTP Client**: Built-in Guzzle wrapper (`Illuminate\Support\Facades\Http`) for AI microservice communication.
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 📦 Installation & Setup
 
-### Premium Partners
+1. **Clone the repository:**
+   ```bash
+   git clone <repository-url>
+   cd freshtrack
+   ```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+2. **Install dependencies:**
+   ```bash
+   composer install
+   ```
 
-## Contributing
+3. **Environment Setup:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   *Ensure you update your `.env` file with the correct database credentials if using MySQL, or touch a `database.sqlite` file if using SQLite.*
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+4. **Run Migrations:**
+   Run the database schema setup:
+   ```bash
+   php artisan migrate
+   ```
 
-## Code of Conduct
+5. **Start the local server:**
+   ```bash
+   php artisan serve
+   ```
+   The API will be available at `http://localhost:8000`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## 📡 API Endpoints Overview
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+All routes (except register/login) require an `Authorization: Bearer <token>` header provided by Sanctum.
 
-## License
+### Authentication
+- `POST /api/register`
+- `POST /api/login`
+- `POST /api/logout`
+- `GET /api/user`
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Products
+- `GET, POST, GET, PUT, DELETE /api/products` (Standard CRUD)
+- `POST /api/products/{id}/calibrate` -> Hits external AI service to recalibrate `weight_temp`, `weight_humidity`, and `bias`.
+
+### Devices & Logs
+- `GET, POST, GET, PUT, DELETE /api/devices` (Standard CRUD)
+- `GET, POST /api/device-logs` (Standard CR)
+- `GET /api/devices/{deviceId}/logs` -> Fetch all logs belonging to a specific device.
+
+### Batches
+- `GET, POST, GET, PUT, DELETE /api/batches` (Standard CRUD with auto-generated `batch_code`)
+- `PUT /api/batches/{id}/mark-unfit` -> Updates batch status to `unfit` and generates `experiments` data based on `device_log` averages.
+
+### Experiments
+- `GET, POST /api/experiments` (Standard CR) -> Primarily stores analytical training rows used internally.
+
+---
+
+## 🔗 Related Projects
+
+This backend API works in tandem with the FreshTrack AI service for mathematical calibration and predictive modeling.
+- **[FreshTrack AI (Machine Learning Model)](https://github.com/bintangalsyahadat/freshtrack-ai)**: API service that receives unfit batch data to train and return updated weight metrics for shelf-life prediction.
+
+---
+
+## 📝 License
+
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
