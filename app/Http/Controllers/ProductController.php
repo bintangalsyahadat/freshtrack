@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Experiment;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class ProductController extends Controller
 {
@@ -36,7 +38,8 @@ class ProductController extends Controller
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'packaging_type' => 'required|in:vacuum,plastic',
-            'weight' => 'nullable|numeric',
+            'weight_temp' => 'nullable|numeric',
+            'weight_humidity' => 'nullable|numeric',
             'bias' => 'nullable|numeric',
         ]);
 
@@ -106,7 +109,8 @@ class ProductController extends Controller
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'name' => 'sometimes|string|max:255',
             'packaging_type' => 'sometimes|in:vacuum,plastic',
-            'weight' => 'nullable|numeric',
+            'weight_temp' => 'nullable|numeric',
+            'weight_humidity' => 'nullable|numeric',
             'bias' => 'nullable|numeric',
         ]);
 
@@ -143,6 +147,74 @@ class ProductController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to update product',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Calibrate the product based on experiment data using AI service.
+     */
+    public function calibrate($id)
+    {
+        try {
+            $product = Product::find($id);
+
+            if (!$product) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Product not found',
+                    'data' => null
+                ], 404);
+            }
+
+            $experiments = Experiment::where('product_id', $product->id)->get();
+
+            if ($experiments->count() < 5) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Not enough calibration data. Need at least 5 experiments.',
+                    'data' => null
+                ], 400);
+            }
+
+            $avgTemperatures = $experiments->pluck('avg_temperature')->toArray();
+            $avgHumidities = $experiments->pluck('avg_humidity')->toArray();
+            $actualShelfLifeHours = $experiments->pluck('actual_shelf_life_hours')->toArray();
+
+            $response = Http::post('https://test-freshtrack-ai.vercel.app/train', [
+                'avg_temperatures' => $avgTemperatures,
+                'avg_humidities' => $avgHumidities,
+                'actual_shelf_life_hours' => $actualShelfLifeHours
+            ]);
+
+            if ($response->successful()) {
+                $responseData = $response->json();
+
+                if (isset($responseData['status']) && $responseData['status'] === 'success') {
+                    $product->bias = $responseData['bias'] ?? $product->bias;
+                    $product->weight_temp = $responseData['weight_temperature'] ?? $product->weight_temp;
+                    $product->weight_humidity = $responseData['weight_humidity'] ?? $product->weight_humidity;
+                    $product->save();
+
+                    return response()->json([
+                        'status' => 'success',
+                        'message' => 'Product calibrated successfully',
+                        'data' => $product
+                    ], 200);
+                }
+            }
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to calibrate product from AI service',
+                'data' => $response->json()
+            ], 502);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to process calibration',
                 'error' => $e->getMessage()
             ], 500);
         }

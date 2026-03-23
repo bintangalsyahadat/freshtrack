@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Batch;
+use App\Models\DeviceLog;
+use App\Models\Experiment;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Validator;
@@ -119,6 +121,66 @@ class BatchController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to retrieve batch',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Mark a batch as unfit and optionally generate experiment data if calibrated.
+     */
+    public function markAsUnfit($id)
+    {
+        try {
+            $batch = Batch::find($id);
+
+            if (!$batch) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Batch not found',
+                    'data' => null
+                ], 404);
+            }
+
+            // Update status
+            $batch->status = 'unfit';
+            $batch->save();
+
+            // Check if calibration
+            if ($batch->is_calibration) {
+                $now = now();
+                
+                // Query averages from device_logs
+                $avgTemp = DeviceLog ::where('device_id', $batch->device_id)
+                    ->whereBetween('created_at', [$batch->created_at, $now])
+                    ->avg('temperature') ?? 0;
+
+                $avgHum = DeviceLog::where('device_id', $batch->device_id)
+                    ->whereBetween('created_at', [$batch->created_at, $now])
+                    ->avg('humidity') ?? 0;
+
+                // Calculate shelf life in hours
+                $hoursDiff = $batch->created_at->diffInHours($now);
+
+                // Create experiment
+                Experiment::create([
+                    'product_id' => $batch->product_id,
+                    'avg_temperature' => $avgTemp,
+                    'avg_humidity' => $avgHum,
+                    'actual_shelf_life_hours' => $hoursDiff,
+                ]);
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Batch marked as unfit successfully',
+                'data' => $batch
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to process batch update',
                 'error' => $e->getMessage()
             ], 500);
         }

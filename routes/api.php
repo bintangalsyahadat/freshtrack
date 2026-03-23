@@ -20,8 +20,10 @@ Route::post('/login', LoginController::class);
 Route::post('/logout', LogoutController::class)->middleware('auth:sanctum');
 
 Route::apiResource('products', ProductController::class)->middleware('auth:sanctum');
+Route::post('products/{id}/calibrate', [ProductController::class, 'calibrate'])->middleware('auth:sanctum');
 Route::apiResource('devices', DeviceController::class)->middleware('auth:sanctum');
 Route::apiResource('device-logs', DeviceLogController::class)->middleware('auth:sanctum');
 Route::apiResource('batches', BatchController::class)->middleware('auth:sanctum');
+Route::put('batches/{id}/mark-unfit', [BatchController::class, 'markAsUnfit'])->middleware('auth:sanctum');
 Route::apiResource('experiments', ExperimentController::class)->middleware('auth:sanctum');
 Route::get('devices/{deviceId}/logs', [DeviceLogController::class, 'indexByDevice'])->middleware('auth:sanctum');

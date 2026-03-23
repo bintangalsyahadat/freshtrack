@@ -16,7 +16,8 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->string('name');
             $table->enum('packaging_type', ['vacuum', 'plastic']);
-            $table->float('weight')->nullable();
+            $table->float('weight_temp')->nullable();
+            $table->float('weight_humidity')->nullable();
             $table->float('bias')->nullable();
             $table->timestamps();
         });
